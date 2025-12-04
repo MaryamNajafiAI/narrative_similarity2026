@@ -1,0 +1,28 @@
+datasets>=2.20.0
+# Core
+transformers==4.43.3
+trl==0.9.4
+peft==0.10.0
+accelerate==0.33.0
+datasets==2.20.0
+bitsandbytes==0.43.3
+
+# Torch w/ CUDA 12.1 (install from PyTorch index, see note below)
+# Do NOT install torch from PyPI default here; use:
+#   pip install "torch==2.3.1+cu121" "torchvision==0.18.1+cu121" "torchaudio==2.3.1+cu121" --index-url https://download.pytorch.org/whl/cu121
+
+# Tokenizers / text utils
+sentencepiece==0.1.99
+protobuf<5
+regex
+tqdm
+numpy<2.0.0
+pandas==2.2.2
+
+# Eval & helpers
+scikit-learn==1.5.1
+scipy==1.13.1
+evaluate==0.4.2
+
+# Optional: safety for JSONL and HF datasets that use pyarrow
+pyarrow>=14.0.1
