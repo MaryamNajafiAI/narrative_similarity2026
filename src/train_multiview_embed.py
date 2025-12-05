@@ -3,8 +3,8 @@ from typing import List
 
 from torch.utils.data import DataLoader
 from sentence_transformers import SentenceTransformer, InputExample, losses
-from data_utils import read_jsonl
 from narrative_multiview_model import fuse_views
+from data_utils import read_jsonl
 
 
 def build_examples_from_multiview(path: str) -> List[InputExample]:
@@ -42,9 +42,8 @@ def build_examples_from_multiview(path: str) -> List[InputExample]:
 
 
 def build_examples_from_synthetic_contrastive(path: str) -> List[InputExample]:
-    from data_utils import read_jsonl as _read
 
-    rows = _read(path)
+    rows = read_jsonl(path)
     examples: List[InputExample] = []
     for ex in rows:
         anchor = ex.get("anchor_story", "")
