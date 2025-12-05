@@ -127,10 +127,10 @@ def main():
     ap.add_argument(
         "--output_dir",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/output/stage1_e5",
+        default="/home/maryam_najafi/narrative_similarity2026/output/stage1_e5_nodev",
     )
     ap.add_argument("--batch_size", type=int, default=32)
-    ap.add_argument("--epochs", type=int, default=5)
+    ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument(
         "--log_file",
         type=str,
@@ -163,9 +163,9 @@ def main():
             args.synthetic_classification, logger, tag="synthetic_classification"
         )
     )
-    examples.extend(
-        build_examples_from_track_a_like(args.dev_track_a, logger, tag="dev_track_a")
-    )
+    # examples.extend(
+    #     build_examples_from_track_a_like(args.dev_track_a, logger, tag="dev_track_a")
+    # )
     examples.extend(
         build_examples_from_track_a_like(
             args.sample_track_a, logger, tag="sample_track_a"
@@ -197,7 +197,7 @@ def main():
         # We call fit() for one epoch at a time so we can eval between epochs.
         model.fit(
             train_objectives=[(train_loader, train_loss)],
-            epochs=1,
+            epochs=10,
             warmup_steps=warmup_steps,
             show_progress_bar=True,
             output_path=None,  # don't overwrite yet
