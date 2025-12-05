@@ -250,7 +250,7 @@ def main():
         nargs="+",
         default=[
             "/home/maryam_najafi/narrative_similarity2026/data/sample_data/sample_track_a.jsonl",
-            "/home/maryam_najafi/narrative_similarity2026/data/dev_data/dev_track_a.jsonl",
+            # "/home/maryam_najafi/narrative_similarity2026/data/dev_data/dev_track_a.jsonl",
         ],
         help="JSONL files with *labeled* triples that we always fully annotate.",
     )
@@ -265,14 +265,14 @@ def main():
     ap.add_argument(
         "--limit_extra_stories",
         type=int,
-        default=600,
+        default=900,
         help="Maximum number of *synthetic* stories to annotate. "
              "Set <=0 to annotate all synthetic stories.",
     )
     ap.add_argument(
         "--output_path",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/data/train_track_a_multiview.jsonl",
+        default="/home/maryam_najafi/narrative_similarity2026/data/train_track_a_multiview_nodev.jsonl",
         help="Where to write the combined triples with *_theme/events/outcome fields.",
     )
     ap.add_argument(
