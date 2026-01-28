@@ -250,7 +250,7 @@ def main():
         nargs="+",
         default=[
             "/home/maryam_najafi/narrative_similarity2026/data/sample_data/sample_track_a.jsonl",
-            # "/home/maryam_najafi/narrative_similarity2026/data/dev_data/dev_track_a.jsonl",
+            "/home/maryam_najafi/narrative_similarity2026/data/dev_data/dev_track_a.jsonl",
         ],
         help="JSONL files with *labeled* triples that we always fully annotate.",
     )
