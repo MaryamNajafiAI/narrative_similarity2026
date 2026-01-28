@@ -104,6 +104,7 @@ def evaluate_track_a(model: SentenceTransformer, path: str, logger: logging.Logg
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base_model", type=str, default="intfloat/e5-large-v2")
+    # BAAI/bge-large-en-v1.5"
     ap.add_argument(
         "--synthetic_contrastive",
         type=str,
@@ -127,14 +128,14 @@ def main():
     ap.add_argument(
         "--output_dir",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/output/stage1_e5_nodev",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/stage1_e5_nodev",
     )
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument(
         "--log_file",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/output/stage1_e5/log.txt",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/stage1_e5_nodev/log.txt",
         help="Optional path to a log file. If not set, logs only to stdout.",
     )
     args = ap.parse_args()
@@ -163,9 +164,9 @@ def main():
             args.synthetic_classification, logger, tag="synthetic_classification"
         )
     )
-    # examples.extend(
-    #     build_examples_from_track_a_like(args.dev_track_a, logger, tag="dev_track_a")
-    # )
+    examples.extend(
+        build_examples_from_track_a_like(args.dev_track_a, logger, tag="dev_track_a")
+    )
     examples.extend(
         build_examples_from_track_a_like(
             args.sample_track_a, logger, tag="sample_track_a"
