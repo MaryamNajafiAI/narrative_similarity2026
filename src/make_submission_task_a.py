@@ -75,7 +75,7 @@ def main():
     ap.add_argument(
         "--model_dir",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/assets/mvne_stage2",
+        default="/home/maryam_najafi/narrative_similarity2026/output/newstage1_e5",
         help="Directory of the fine-tuned multi-view SentenceTransformer.",
     )
     ap.add_argument(
