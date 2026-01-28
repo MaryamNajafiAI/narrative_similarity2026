@@ -65,8 +65,7 @@ def main():
     args = ap.parse_args()
 
     print(f"[train_multiview_embed] Loading base model: {args.base_model}")
-    model = SentenceTransformer(args.base_model)
-
+    model = SentenceTransformer(args.base_model, trust_remote_code=True)
     mv_examples = build_examples_from_multiview(args.train_multiview)
     print(f"[train_multiview_embed] Multi-view examples: {len(mv_examples)}")
 
