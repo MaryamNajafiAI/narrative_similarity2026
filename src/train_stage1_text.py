@@ -128,14 +128,14 @@ def main():
     ap.add_argument(
         "--output_dir",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/assets/stage1_alibaba",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/Alibaba",
     )
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument(
         "--log_file",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/assets/stage1_alibaba/log.txt",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/Alibabalog.txt",
         help="Optional path to a log file. If not set, logs only to stdout.",
     )
     args = ap.parse_args()
@@ -152,8 +152,7 @@ def main():
     logger.info(f"Epochs            : {args.epochs}")
 
     logger.info("[model] Loading base model...")
-    model = SentenceTransformer(args.base_model)
-
+    model = SentenceTransformer(args.base_model, trust_remote_code=True)
     # --------- Build training pairs ----------
     examples: List[InputExample] = []
     examples.extend(
