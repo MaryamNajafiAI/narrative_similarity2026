@@ -26,7 +26,7 @@ def main():
     ap.add_argument(
         "--model_path",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/assets/stage1_e5",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/Alibaba",
         help="Path to the trained SentenceTransformer (e.g. stage1_e5 or mvne_stage2).",
     )
     ap.add_argument(
@@ -38,13 +38,13 @@ def main():
     ap.add_argument(
         "--output_path",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/output/test/track_a.jsonl",
+        default="/home/maryam_najafi/narrative_similarity2026/output/test/alibabatrack_a.jsonl",
         help="Where to write the submission file (default: track_a.jsonl).",
     )
     args = ap.parse_args()
 
     print(f"[Track A] Loading model from {args.model_path}")
-    model = SentenceTransformer(args.model_path)
+    model = SentenceTransformer(args.model_path, trust_remote_code=True)
 
     print(f"[Track A] Reading test triples from {args.test_track_a}")
     df = pd.read_json(args.test_track_a, lines=True)
