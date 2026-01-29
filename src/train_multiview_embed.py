@@ -56,10 +56,10 @@ def build_examples_from_synthetic_contrastive(path: str) -> List[InputExample]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base_model", type=str, default="/home/maryam_najafi/narrative_similarity2026/output/stage1_e5")
+    ap.add_argument("--base_model", type=str, default="/home/maryam_najafi/narrative_similarity2026/assets/Alibaba")
     ap.add_argument("--train_multiview", type=str, default="/home/maryam_najafi/narrative_similarity2026/data/train_track_a_multiview.jsonl")
     ap.add_argument("--synthetic_contrastive", type=str, default="/home/maryam_najafi/narrative_similarity2026/data/synthetic_data_for_contrastive_learning.jsonl")
-    ap.add_argument("--output_dir", type=str, default = "/home/maryam_najafi/narrative_similarity2026/assets/mvne_stage2")
+    ap.add_argument("--output_dir", type=str, default = "/home/maryam_najafi/narrative_similarity2026/assets/Alibaba_stage2")
     ap.add_argument("--batch_size", type=int, default=16)
     ap.add_argument("--epochs", type=int, default=10)
     args = ap.parse_args()
