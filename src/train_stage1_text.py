@@ -103,7 +103,7 @@ def evaluate_track_a(model: SentenceTransformer, path: str, logger: logging.Logg
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base_model", type=str, default="Alibaba-NLP/gte-large-en-v1.5")
+    ap.add_argument("--base_model", type=str, default="BAAI/bge-large-en-v1.5")
     # BAAI/bge-large-en-v1.5"
     ap.add_argument(
         "--synthetic_contrastive",
@@ -128,14 +128,14 @@ def main():
     ap.add_argument(
         "--output_dir",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/assets/Alibaba",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/BAAI",
     )
     ap.add_argument("--batch_size", type=int, default=32)
-    ap.add_argument("--epochs", type=int, default=15)
+    ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument(
         "--log_file",
         type=str,
-        default="/home/maryam_najafi/narrative_similarity2026/assets/Alibabalog.txt",
+        default="/home/maryam_najafi/narrative_similarity2026/assets/BAAIlog.txt",
         help="Optional path to a log file. If not set, logs only to stdout.",
     )
     args = ap.parse_args()
@@ -197,7 +197,7 @@ def main():
         # We call fit() for one epoch at a time so we can eval between epochs.
         model.fit(
             train_objectives=[(train_loader, train_loss)],
-            epochs=10,
+            epochs=8,
             warmup_steps=warmup_steps,
             show_progress_bar=True,
             output_path=None,  # don't overwrite yet
