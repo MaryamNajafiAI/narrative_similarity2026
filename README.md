@@ -131,4 +131,4 @@ Zip the Track A JSONL and the Track B `.npy` and upload them to the task's CodaB
 
 ## License
 
-MIT. Built by [Maryam Najafi](https://marynj1995.github.io).
+MIT. Built by [Maryam Najafi](https://maryamnajafiai.github.io).
