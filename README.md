@@ -1,225 +1,134 @@
-# Narrative Similarity – Advanced Multi‑View Narrative Embeddings
+# Narrative story similarity with multi-view embeddings
 
-This repo is an **innovative research system** for SemEval‑2026 Task 4
-(Narrative Story Similarity), designed for **A100‑class GPUs** and powerful
-LLMs.
+[![SemEval-2026 Task 4](https://img.shields.io/badge/SemEval--2026-Task%204-176B70?style=flat-square)](#the-task)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-176B70?style=flat-square)](requirements.txt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-555?style=flat-square)](LICENSE)
 
-Instead of just training a classifier, we learn a **multi‑view narrative
-representation** that combines:
+A system for SemEval-2026 Task 4, Narrative Story Similarity. Two stories can share a plot while
+sharing almost no words, and share many words while telling different stories. Here an LLM first
+writes down what each story is about (its theme, its chain of events and its outcome), and a sentence
+embedding model is then trained to place stories with similar narratives close together.
 
-1. **Raw story text**
-2. **LLM‑generated views**
-   - abstract **theme**
-   - ordered **event chain**
-   - final **outcome / resolution**
-3. **Metric‑learning over triples**: anchor–positive > anchor–negative
-4. **View‑invariant contrastive learning**: all views of the *same* story
-   must map close together.
+## The task
 
-The architecture is inspired by recent work on:
+| Track | Input | Output |
+|---|---|---|
+| A | an anchor story and two candidates | which candidate is narratively closer to the anchor |
+| B | one story | an embedding whose cosine similarity reflects narrative similarity |
 
-- StoryEmb – Narrative‑Focused Story Embeddings (Hatzel & Biemann, EMNLP 2024)
-- LLM2Vec / E5‑Mistral – LLMs as powerful text embedders
-- Narrative graphs & event‑based plot models (NarGNN, NGEP, Narrative Graph)
+Both tracks use the same bi-encoder. Track A compares `cos(anchor, a)` with `cos(anchor, b)`;
+Track B submits the embeddings.
 
-We implement a practical, fully runnable system that you can train on a single
-A100 and submit to CodaBench.
+## Method
 
-## Tracks
-
-- **Track A**: Decide if `text_a` is narratively closer to the anchor than
-  `text_b`.  
-  → We compare **cosine similarity** in the learned narrative space.
-
-- **Track B**: Produce an embedding for each story (`text`) such that cosine
-  similarity reflects narrative similarity.
-
-Both tracks share **one multi‑view embedding model**.
-
----
-
-## 1. Install
-
-```bash
-python -m venv .venv
-source .venv/bin/activate         # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+```mermaid
+flowchart LR
+    T[Story text] --> V[Llama-3.1-8B-Instruct<br/>theme · events · outcome]
+    T --> F
+    V --> F[Fused input<br/>THEME / EVENTS / OUTCOME / STORY]
+    S1[Stage 1<br/>text-only contrastive] --> S2[Stage 2<br/>multi-view contrastive]
+    F --> S2
+    S2 --> E[(Story embeddings)]
 ```
 
-The requirements assume CUDA + an A100‑sized GPU.
+1. **Stage 1, text-only contrastive training.** A SentenceTransformer bi-encoder
+   (`BAAI/bge-large-en-v1.5` by default; GTE-large and E5-large were also tried) is fine-tuned with
+   `MultipleNegativesRankingLoss` (in-batch negatives) on pairs of an anchor and the story closer to
+   it. The pairs come from LLM-generated synthetic data and the task's sample and dev sets.
+2. **Narrative views.** `Meta-Llama-3.1-8B-Instruct` reads each story (up to 512 tokens) and returns
+   JSON with a 1–2 sentence theme, 3–7 key events in order, and a 1–2 sentence outcome. Decoding is
+   greedy, so the views are reproducible.
+3. **Stage 2, multi-view training.** Training continues from stage 1 on fused inputs: a retrieval
+   instruction followed by the theme, events, outcome and story. Each triple gives the pair
+   (anchor, closer story) and pairs that tie each story's fused form to its plain text, so the space
+   stays consistent when views are missing.
+4. **Inference.** Track A predicts `text_a_is_closer = cos(anchor, a) > cos(anchor, b)`. Track B
+   writes an `N × D` array, one row per input story.
 
----
+## Setup
 
-## 2. Data layout
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu121   # match your CUDA
+pip install -r requirements.txt
+huggingface-cli login        # Llama 3.1 is a gated model
+```
 
-Put the official JSONL files like this:
+One A100-class GPU runs every step. The task data comes from the organisers and is not part of
+this repository. The scripts expect this layout:
 
 ```text
-narrative_similarity_advanced/
-  README.md
-  requirements.txt
-  src/
-  data/
-    train_track_a.jsonl
-    train_track_b.jsonl      # optional
-    test/
-      track_a.jsonl
-      track_b.jsonl
+data/
+├── sample_data/sample_track_a.jsonl
+├── dev_data/dev_track_a.jsonl
+├── dev_data/dev_track_b.jsonl
+├── synthetic_data_for_contrastive_learning.jsonl   # {"anchor_story", "similar_story"}
+├── synthetic_data_for_classification.jsonl         # Track A format
+├── test_track_a.jsonl
+└── test_track_b.jsonl
 ```
 
-`train_track_a.jsonl` format:
+Track A lines hold `anchor_text`, `text_a`, `text_b` and, except in the test set, `text_a_is_closer`.
+Track B lines hold `text`.
 
-```json
-{
-  "anchor_text": "...",
-  "text_a": "...",
-  "text_b": "...",
-  "text_a_is_closer": true
-}
-```
+## Running the pipeline
 
----
-
-## 3. Step 1 – Generate multi‑view narrative annotations with an LLM
-
-Use any strong open LLM that fits on your A100, e.g.:
-
-- meta-llama/Meta-Llama-3.1-8B-Instruct
-- mistralai/Mistral-7B-Instruct-v0.3
-- Qwen/Qwen2.5-7B-Instruct
-
-This step **stays within task constraints**: each view is produced from the
-story alone (no cross‑story info).
+Run from the repository root and pass paths explicitly: the defaults in the scripts point to the
+original training server.
 
 ```bash
-python -m src.make_narrative_views \
-  --model_name meta-llama/Meta-Llama-3.1-8B-Instruct \
-  --track_a_in data/train_track_a.jsonl \
-  --track_a_out data/train_track_a_multiview.jsonl \
-  --max_new_tokens 256
-```
+# 1. Stage 1: text-only contrastive training
+python src/train_stage1_text.py \
+  --base_model BAAI/bge-large-en-v1.5 \
+  --synthetic_contrastive data/synthetic_data_for_contrastive_learning.jsonl \
+  --synthetic_classification data/synthetic_data_for_classification.jsonl \
+  --dev_track_a data/dev_data/dev_track_a.jsonl \
+  --sample_track_a data/sample_data/sample_track_a.jsonl \
+  --output_dir assets/stage1 --log_file assets/stage1.log
 
-For each story (anchor, A, B) we create:
+# 2. Narrative views written by the LLM
+python src/make_narrative_views_a.py \
+  --priority_paths data/sample_data/sample_track_a.jsonl data/dev_data/dev_track_a.jsonl \
+  --extra_paths data/synthetic_data_for_classification.jsonl \
+  --output_path data/train_track_a_multiview.jsonl
 
-- `*_theme` – 1–2 sentences about abstract theme & conflict
-- `*_events` – numbered list of 6–10 key events in order
-- `*_outcome` – 1–2 sentences summarizing the resolution
-
-Example fields:
-
-```json
-{
-  "anchor_text": "...",
-  "anchor_theme": "The story explores loyalty versus duty in wartime.",
-  "anchor_events": "1. Irish rebel meets English aristocrat ...",
-  "anchor_outcome": "Riordan survives and the couple faces an uncertain future.",
-  "text_a": "...",
-  "text_a_theme": "...",
-  "text_a_events": "...",
-  "text_a_outcome": "..."
-}
-```
-
-You can re‑run this script with different LLMs or prompts for ablations.
-
----
-
-## 4. Step 2 – Train the Multi‑View Narrative Embedding (MV‑NE) model
-
-Base model defaults to a strong LLM‑based embedder like `intfloat/e5-mistral-7b-instruct`
-(you can switch to any SentenceTransformers‑compatible model).
-
-```bash
-python -m src.train_multiview_embed \
-  --base_model intfloat/e5-mistral-7b-instruct \
+# 3. Stage 2: multi-view training, starting from stage 1
+python src/train_multiview_embed.py \
+  --base_model assets/stage1 \
   --train_multiview data/train_track_a_multiview.jsonl \
-  --output_dir assets/mvne-e5-mistral \
-  --batch_size 8 \
-  --epochs 3
+  --synthetic_contrastive data/synthetic_data_for_contrastive_learning.jsonl \
+  --output_dir assets/stage2
+
+# 4. Test-set submissions
+mkdir -p output/test
+python src/make_submission_test_a.py --model_path assets/stage2 \
+  --test_track_a data/test_track_a.jsonl --output_path output/test/track_a.jsonl
+python src/make_submission_test_b.py --model_path assets/stage2 \
+  --test_track_b data/test_track_b.jsonl \
+  --output_npy output/test/track_b.npy --output_jsonl output/test/track_b.jsonl
 ```
 
-Training signals:
+Zip the Track A JSONL and the Track B `.npy` and upload them to the task's CodaBench page.
 
-1. **Narrative alignment (across stories)**  
-   For each triple, we treat fused anchor and fused closer story as positives
-   in a MultipleNegativesRankingLoss batch.
-2. **View invariance (within a story)**  
-   For the same story, we pair fused view with a text‑only view, forcing the
-   encoder to ignore superficial formatting differences and focus on underlying
-   narrative content.
+## Repository layout
 
----
+| File | Purpose |
+|---|---|
+| `src/train_stage1_text.py` | Stage 1 contrastive training |
+| `src/make_narrative_views_a.py`, `src/llm_augment.py` | Theme, events and outcome views from the LLM |
+| `src/narrative_multiview_model.py` | Builds the fused multi-view input |
+| `src/train_multiview_embed.py` | Stage 2 multi-view training |
+| `src/make_submission_task_a.py`, `src/make_submission_task_b.py` | Dev-set predictions |
+| `src/make_submission_test_a.py`, `src/make_submission_test_b.py` | Test-set submissions |
+| `src/data_utils.py` | JSONL helpers |
+| `src/ext_tell_me_again.py` | Extra pairs from the Tell Me Again! dataset (not used by default) |
 
-## 5. Inference – Track A
+## Notes
 
-```bash
-python -m src.infer_track_a \
-  --model_dir assets/mvne-e5-mistral \
-  --input_path data/test/track_a.jsonl \
-  --output_path track_a.jsonl \
-  --use_multiview
-```
+- Test submissions encode the raw story text; views are generated for training data only.
+- Training uses sentence-transformers defaults for the optimiser and learning rate. Stage 1 uses a
+  batch of 32 and stage 2 a batch of 16 for 10 epochs, both with 10% warm-up.
 
-We embed:
+## License
 
-- anchor fused view = THEME + EVENTS + OUTCOME + STORY
-- candidate fused views likewise
-
-and compare cosine similarity (`text_a_is_closer = sim(anchor,A) >= sim(anchor,B)`).
-
----
-
-## 6. Inference – Track B
-
-```bash
-python -m src.infer_track_b \
-  --model_dir assets/mvne-e5-mistral \
-  --input_path data/test/track_b.jsonl \
-  --output_path track_b.jsonl \
-  --llm_model_name meta-llama/Meta-Llama-3.1-8B-Instruct
-```
-
-We use the same LLM to generate theme/events/outcome for each test story,
-fuse views, and embed them.
-
-The output JSONL has:
-
-```json
-{
-  "text": "...",
-  "embeddings": [0.0123, -0.0456, ...]
-}
-```
-
-Dimensionality is determined by the base model.
-
----
-
-## 7. CodaBench submission
-
-```bash
-python -m src.make_submissions \
-  --model_dir assets/mvne-e5-mistral \
-  --test_track_a data/test/track_a.jsonl \
-  --test_track_b data/test/track_b.jsonl \
-  --output_zip submission.zip \
-  --llm_model_name meta-llama/Meta-Llama-3.1-8B-Instruct
-```
-
-This writes `submission.zip` with:
-
-- `track_a.jsonl`
-- `track_b.jsonl`
-
----
-
-## 8. Where is the creativity?
-
-1. **Multi‑view narrative decomposition** using an LLM into theme, events,
-   and outcome — exactly the three similarity dimensions in the task definition.
-2. **View‑invariant contrastive learning**: all views of a story are pulled
-   together, while anchor+closer are pulled closer than anchor+farther.
-3. **Powerful LLMs used structurally** as *narrative analyzers*, not just
-   encoders.
-4. A single embedding model solves both tracks under the strict Track B
-   constraint (story‑local embeddings).
+MIT. Built by [Maryam Najafi](https://marynj1995.github.io).

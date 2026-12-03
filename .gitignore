@@ -1,19 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
 .venv/
 env/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.DS_Store
-../.env
-storage/index/*
-storage/logs/*
+
+# Editors and OS
 .idea/
 .vscode/
+.DS_Store
+
+# Secrets
 .env
-data
-storage
-logs
-assets
-submissions
-output
+
+# Data, models and outputs (task data comes from the organisers)
+data/
+assets/
+output/
+submissions/
+logs/
+*.zip
